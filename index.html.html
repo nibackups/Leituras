@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minhas leituras</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italianno&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.17/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/1.6.9/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.world.min.js"></script>
+<style>
+:root{--bg:#f3ead6;--surface:#fbf6e9;--ink:#3b2a1e;--muted:#7a6652;--line:#dccfae;--accent:#5b3719;--accent-ink:#fbeee0;--pink:#6f4e37;--star:#5b3719;--terra:#c8b38a;--mar:#e0d2ae;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.45),transparent 65%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .30  0 0 0 0 .16  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.2'/></svg>");color:var(--ink);font:17px/1.65 Lora,Georgia,"Times New Roman",serif}
+main{max-width:780px;margin:0 auto;padding:24px 18px 64px}
+h1,h2,h3{font-family:Italianno,"Snell Roundhand","Brush Script MT",cursive;font-weight:400;margin:0;line-height:1.1}
+h1{font-size:4rem;margin-bottom:12px}
+h2{font-size:2.4rem;margin-bottom:10px}
+h3{font-size:1.9rem;margin:22px 0 10px}
+section{margin-top:34px}
+label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:3px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select{width:100%;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{cursor:pointer}
+.btn{position:relative;color:var(--accent-ink);border:0;padding:14px 30px;font-weight:600;letter-spacing:.02em;text-shadow:0 1px 1px rgba(20,10,5,.5);background:radial-gradient(circle at 32% 28%,#7a5238 0,#5b3719 45%,#3b2a1e 100%);border-radius:30px 36px 32px 38px / 34px 30px 38px 32px;box-shadow:0 3px 6px rgba(50,30,15,.45),inset 0 2px 3px rgba(220,180,140,.4),inset 0 -3px 5px rgba(20,10,5,.5)}
+.btn::after{content:"";position:absolute;inset:6px;border:2px solid rgba(240,210,170,.3);border-radius:inherit;pointer-events:none}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(1px)}
+.btn.alt{background:radial-gradient(circle at 32% 28%,#5b3719 0,#3b2a1e 50%,#2a1c12 100%)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:4px;font-size:.88rem}
+form{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--pink);border-radius:8px;padding:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.full{grid-column:1/-1}
+.tri{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media (max-width:560px){.grid,.tri{grid-template-columns:1fr}}
+.filtros{display:flex;gap:14px;flex-wrap:wrap}
+.filtros div{flex:1 1 150px}
+.resumo{display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted);margin-bottom:6px}
+.resumo b{font-size:1.5rem;color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--pink)}
+.info{flex:1;min-width:0}
+.t{font-weight:600}
+.meta{color:var(--muted);font-size:.9rem}
+.stars{color:var(--star);letter-spacing:2px}
+.acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.vazio{color:var(--muted)}
+.expo{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+figure{margin:0}
+figure.livro{background:var(--surface);border:2px solid var(--pink);border-radius:6px;padding:10px 12px}
+.capa-wrap{position:relative;margin-bottom:8px}
+.capa-x{position:absolute;top:6px;right:6px;width:22px;height:22px;padding:0;line-height:1;border:0;border-radius:50%;background:none;color:#d6d6d6;text-shadow:0 0 3px rgba(0,0,0,.75);font-size:16px;cursor:pointer;opacity:.8}
+.capa-x:hover,.capa-x:focus-visible{opacity:1}
+figure.livro.solta{outline:3px dashed var(--star);outline-offset:2px}
+.capa{aspect-ratio:2/3;width:100%;border:3px solid var(--pink);border-radius:4px;overflow:hidden;background:var(--surface)}
+.capa img{width:100%;height:100%;object-fit:cover;display:block}
+.capa.ph{display:flex;align-items:center;justify-content:center;padding:8px;color:#fff;font-size:.85rem;line-height:1.3}
+figure .stars{display:block;margin-top:6px}
+#aviso{color:var(--star);margin:8px 0 0}
+#mapa-wrap{position:relative}
+#mapa{width:100%;aspect-ratio:2.2/1;border:3px solid var(--pink);border-radius:6px;background:var(--mar);overflow:hidden}
+#mapa svg{display:block}
+.tip{position:absolute;z-index:5;max-width:240px;background:var(--surface);color:var(--ink);border:2px solid var(--pink);border-radius:6px;padding:8px 10px;font-size:.88rem;line-height:1.4;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.tip strong{display:block;margin-bottom:2px}
+.tip div{margin-top:3px}
+
+[hidden]{display:none!important}
+.abas{display:flex;gap:6px;margin:18px 0 22px;border-bottom:2px solid var(--pink);flex-wrap:wrap}
+.abas button{background:none;border:0;padding:10px 16px;color:var(--muted);cursor:pointer;border-radius:8px 8px 0 0}
+.abas button[aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 3px 0 var(--pink)}
+#boas{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+#boas h1{font-size:6rem;margin:0}
+#boas p{font-size:1.3rem;margin:0}
+#boas input{max-width:320px;text-align:center;font-size:1.1rem}
+.btn.peq{padding:9px 18px;font-size:.9rem}
+#zona{border:2px dashed transparent;border-radius:6px;padding:4px;margin:-4px}
+#zona.solta{border-color:var(--pink);background:var(--bg)}
+.lendo{display:flex;gap:14px;padding:14px;margin-bottom:12px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.lendo .mini{flex:0 0 64px}
+.barra{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
+.barra i{display:block;height:100%;background:var(--pink)}
+.pg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pg input{width:100px}
+.x2{color:#b8902a;font-size:.85rem;margin-left:6px}
+.badge-x{position:absolute;left:8px;bottom:8px;color:#e0b94a;font-size:.85rem;font-weight:600;text-shadow:0 0 3px rgba(0,0,0,.85)}
+.ind{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:12px 0}
+.ind div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.ind b{display:block;font-size:1.4rem;line-height:1.3}
+.ind small{color:var(--muted)}
+.meses{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;height:160px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.meses div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.75rem;color:var(--muted)}
+.meses i{display:block;width:100%;background:var(--pink);border-radius:3px 3px 0 0;min-height:2px;transition:height .7s ease,background .2s}
+.meses div{cursor:default}
+.meses div:hover i{background:var(--star)}
+.ind div{transition:transform .2s,border-color .2s}
+.ind div:hover{transform:translateY(-2px);border-color:var(--pink)}
+</style>
+</head>
+<body>
+<main>
+  <div id="boas" hidden>
+    <h1>Olá!</h1>
+    <p>Como posso te chamar?</p>
+    <input id="nome" aria-label="Seu nome" autocomplete="given-name">
+    <button class="btn" id="entrar" type="button">Entrar</button>
+  </div>
+
+  <div id="app" hidden>
+  <h1 id="tit-pag">Minhas leituras</h1>
+  <nav class="abas" role="tablist">
+    <button role="tab" data-aba="1" aria-selected="true">Nova leitura</button>
+    <button role="tab" data-aba="2" aria-selected="false">Livros finalizados</button>
+    <button role="tab" data-aba="3" aria-selected="false">Indicadores</button>
+  </nav>
+
+  <div id="aba1">
+    <form id="form">
+      <h2>Nova leitura</h2>
+      <div class="grid">
+        <div class="full"><label for="reler">Reler um livro já registrado</label><select id="reler"></select></div>
+        <div class="full"><label for="titulo">Título</label><input id="titulo" required></div>
+        <div><label for="autor">Autor</label><input id="autor"></div>
+        <div><label for="pais">País de origem do autor</label><select id="pais"><option value="">Selecione</option></select></div>
+        <div><label for="paginas">Número de páginas</label><input id="paginas" type="number" min="1" inputmode="numeric" required></div>
+        <div id="zona"><label for="capa">Capa (imagem)</label><input id="capa" type="file" accept="image/*"><p class="meta" id="capa-info" style="margin:4px 0 0">Ou arraste a imagem para cá.</p></div>
+      </div>
+      <button class="btn" type="submit">Começar leitura</button>
+      <p id="aviso" role="alert"></p>
+    </form>
+
+    <section aria-label="Estou lendo agora">
+      <h2>Estou lendo agora</h2>
+      <div id="lendo"></div>
+    </section>
+
+    <section aria-label="Filtros">
+      <h2>Filtrar</h2>
+      <div class="filtros">
+        <div><label for="fmes">Mês</label><select id="fmes"></select></div>
+        <div><label for="fano">Ano</label><select id="fano"></select></div>
+      </div>
+      <div class="resumo" style="margin-top:14px"><span><b id="s-livros">0</b> livros em <span id="mes-t"></span></span><span id="status"></span><button class="btn" id="fechar" type="button">Fechar mês</button></div>
+      <ul id="lista"></ul>
+    </section>
+  </div>
+
+  <div id="aba2" hidden>
+    <h2>Livros finalizados</h2>
+    <div class="filtros"><div><label for="fano2">Ano</label><select id="fano2"></select></div></div>
+    <div id="expo" style="margin-top:16px"></div>
+    <h3>Onde nasceram os autores</h3>
+    <div id="mapa-wrap"><div id="mapa"></div></div>
+    <p class="meta" id="mapa-nota"></p>
+  </div>
+
+  <div id="aba3" hidden>
+    <h2>Indicadores</h2>
+    <div class="filtros"><div><label for="fano3">Ano</label><select id="fano3"></select></div></div>
+    <div id="ind"></div>
+  </div>
+  </div>
+</main>
+<script>
+(function(){
+  var KEY="leituras:livros", FKEY="leituras:fechados", NKEY="leituras:nome";
+  var MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  var MESC=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  var PAIS={};
+  ("AFG:Afeganistão|ZAF:África do Sul|ALB:Albânia|DEU:Alemanha|AGO:Angola|SAU:Arábia Saudita|DZA:Argélia|ARG:Argentina|ARM:Armênia|AUS:Austrália|AUT:Áustria|AZE:Azerbaijão|BGD:Bangladesh|BLR:Bielorrússia|BEL:Bélgica|BOL:Bolívia|BIH:Bósnia e Herzegovina|BRA:Brasil|BGR:Bulgária|KHM:Camboja|CMR:Camarões|CAN:Canadá|KAZ:Cazaquistão|CHL:Chile|CHN:China|CYP:Chipre|COL:Colômbia|PRK:Coreia do Norte|KOR:Coreia do Sul|CIV:Costa do Marfim|CRI:Costa Rica|HRV:Croácia|CUB:Cuba|DNK:Dinamarca|EGY:Egito|SLV:El Salvador|ARE:Emirados Árabes Unidos|ECU:Equador|SVK:Eslováquia|SVN:Eslovênia|ESP:Espanha|USA:Estados Unidos|EST:Estônia|ETH:Etiópia|PHL:Filipinas|FIN:Finlândia|FRA:França|GEO:Geórgia|GHA:Gana|GRC:Grécia|GTM:Guatemala|GIN:Guiné|GNB:Guiné-Bissau|HTI:Haiti|HND:Honduras|HUN:Hungria|YEM:Iêmen|IND:Índia|IDN:Indonésia|IRQ:Iraque|IRN:Irã|IRL:Irlanda|ISL:Islândia|ISR:Israel|ITA:Itália|JAM:Jamaica|JPN:Japão|JOR:Jordânia|KWT:Kuwait|LVA:Letônia|LBN:Líbano|LBY:Líbia|LTU:Lituânia|LUX:Luxemburgo|MKD:Macedônia do Norte|MYS:Malásia|MLI:Mali|MAR:Marrocos|MEX:México|MMR:Mianmar|MOZ:Moçambique|MNG:Mongólia|MNE:Montenegro|NPL:Nepal|NIC:Nicarágua|NGA:Nigéria|NOR:Noruega|NZL:Nova Zelândia|NLD:Países Baixos|PAK:Paquistão|PAN:Panamá|PRY:Paraguai|PER:Peru|POL:Polônia|PRT:Portugal|QAT:Catar|KEN:Quênia|GBR:Reino Unido|COD:República Democrática do Congo|DOM:República Dominicana|CZE:República Tcheca|ROU:Romênia|RUS:Rússia|SEN:Senegal|SRB:Sérvia|SYR:Síria|LKA:Sri Lanka|SOM:Somália|SDN:Sudão|SWE:Suécia|CHE:Suíça|THA:Tailândia|TWN:Taiwan|TZA:Tanzânia|TTO:Trinidad e Tobago|TUN:Tunísia|TUR:Turquia|UKR:Ucrânia|UGA:Uganda|URY:Uruguai|VEN:Venezuela|VNM:Vietnã|ZMB:Zâmbia|ZWE:Zimbábue").split("|").forEach(function(p){var a=p.split(":");PAIS[a[0]]=a[1]});
+  ("AND:Andorra|ATG:Antígua e Barbuda|BHS:Bahamas|BHR:Bahrein|BRB:Barbados|BLZ:Belize|BEN:Benin|BTN:Butão|BWA:Botsuana|BRN:Brunei|BFA:Burkina Faso|BDI:Burundi|CPV:Cabo Verde|CAF:República Centro-Africana|TCD:Chade|COM:Comores|COG:República do Congo|DJI:Djibuti|DMA:Dominica|GNQ:Guiné Equatorial|ERI:Eritreia|SWZ:Essuatíni|FJI:Fiji|GAB:Gabão|GMB:Gâmbia|GRD:Granada|GUY:Guiana|KIR:Quiribati|KGZ:Quirguistão|LAO:Laos|LSO:Lesoto|LBR:Libéria|LIE:Liechtenstein|MDG:Madagascar|MWI:Malawi|MDV:Maldivas|MLT:Malta|MHL:Ilhas Marshall|MRT:Mauritânia|MUS:Maurício|FSM:Micronésia|MDA:Moldávia|MCO:Mônaco|NAM:Namíbia|NRU:Nauru|NER:Níger|OMN:Omã|PLW:Palau|PNG:Papua-Nova Guiné|RWA:Ruanda|KNA:São Cristóvão e Névis|LCA:Santa Lúcia|VCT:São Vicente e Granadinas|WSM:Samoa|SMR:San Marino|STP:São Tomé e Príncipe|SYC:Seicheles|SLE:Serra Leoa|SGP:Singapura|SLB:Ilhas Salomão|SSD:Sudão do Sul|SUR:Suriname|TJK:Tajiquistão|TLS:Timor-Leste|TGO:Togo|TON:Tonga|TKM:Turcomenistão|TUV:Tuvalu|UZB:Uzbequistão|VUT:Vanuatu|VAT:Vaticano|PSE:Palestina|XKX:Kosovo").split("|").forEach(function(p){var a=p.split(":");PAIS[a[0]]=a[1]});
+
+
+  function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+  function migrar(a){a.forEach(function(b){if(!b.leituras){b.leituras=[{inicio:"",fim:b.data,aprox:true}];b.status="final";b.paginas=b.paginas||0;delete b.data}});return a}
+  var livros=migrar(load(KEY,[])), fechados=load(FKEY,[]);
+  save(KEY,livros);
+  var $=function(id){return document.getElementById(id)}, pad=function(n){return String(n).padStart(2,"0")};
+  var hoje=new Date(), anoAtual=String(hoje.getFullYear()), mesAtual=pad(hoje.getMonth()+1), hojeStr=anoAtual+"-"+mesAtual+"-"+pad(hoje.getDate());
+  var ano1=anoAtual, mes1=mesAtual, ano2=anoAtual, ano3=anoAtual, aba=1;
+
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+  function cor(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%360;return "hsl("+h+",30%,40%)"}
+  function nomeMes(m){return MES[parseInt(m,10)-1]}
+  function fmt(l){var p=l.fim.split("-");return l.aprox?nomeMes(p[1])+" de "+p[0]:p[2]+"/"+p[1]+"/"+p[0]}
+  function feitas(b){return b.leituras.filter(function(l){return l.fim})}
+  function eventos(){var r=[];livros.forEach(function(b){feitas(b).forEach(function(l){r.push({b:b,l:l})})});return r}
+  function persistir(){if(!save(KEY,livros)){livros=migrar(load(KEY,[]));$("aviso").textContent="Não foi possível salvar: o armazenamento do navegador está cheio.";return false}$("aviso").textContent="";return true}
+  function capa(b){
+    if(b.capa){var d=el("div","capa"),i=el("img");i.src=b.capa;i.alt="Capa de "+b.titulo;d.appendChild(i);return d}
+    var p=el("div","capa ph",b.titulo);p.style.background=cor(b.titulo);return p;
+  }
+  function anos(){var s={};for(var y=parseInt(anoAtual,10);y<=2030;y++)s[String(y)]=1;eventos().forEach(function(e){s[e.l.fim.slice(0,4)]=1});return Object.keys(s).sort()}
+  function selAnos(id,v){var s=$(id);s.innerHTML="";anos().forEach(function(a){var o=el("option",null,a);o.value=a;if(a===v)o.selected=true;s.appendChild(o)})}
+  function fechadoMes(k){return fechados.indexOf(k)>=0}
+
+  function lerCapa(file,cb){
+    var r=new FileReader();
+    r.onload=function(){var im=new Image();
+      im.onload=function(){var s=Math.min(1,300/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.8))};
+      im.onerror=function(){cb("")};im.src=r.result};
+    r.onerror=function(){cb("")};r.readAsDataURL(file);
+  }
+
+
+  /* mapa */
+  function equalEarth(el){
+    var A1=1.340264,A2=-0.081106,A3=0.000893,A4=0.003796,M=Math.sqrt(3)/2;
+    function raw(l,p){var t=Math.asin(M*Math.sin(p)),t2=t*t,t6=t2*t2*t2;
+      return [l*Math.cos(t)/(M*(A1+3*A2*t2+t6*(7*A3+9*A4*t2))),t*(A1+A2*t2+t6*(A3+A4*t2))]}
+    var w=el.clientWidth,h=el.clientHeight;
+    var s=Math.min(w/5.6,h/2.5);
+    var pr=d3.geo.projection(raw).scale(s).translate([w/2,h/2+0.1225*s]).precision(0.1);
+    return {path:d3.geo.path().projection(pr),projection:pr};
+  }
+  function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+  function hex(c){c=c.replace("#","");if(c.length===3)c=c.replace(/./g,"$&$&");return [0,2,4].map(function(i){return parseInt(c.substr(i,2),16)})}
+  function mix(a,b,t){return "rgb("+a.map(function(v,i){return Math.round(v+(b[i]-v)*t)}).join(",")+")"}
+  function desenharMapa(){
+    var porPais={};
+    livros.forEach(function(b){if(b.pais&&PAIS[b.pais]&&feitas(b).length){(porPais[b.pais]=porPais[b.pais]||[]).push(b)}});
+    var cont=$("mapa"), wrap=$("mapa-wrap"); cont.innerHTML="";
+    var old=wrap.querySelector(".tip"); if(old)wrap.removeChild(old);
+    var ids=Object.keys(porPais);
+    $("mapa-nota").textContent=ids.length?"Quanto mais livros de autores de um país, mais forte a cor. Passe o mouse (ou toque) sobre um país pintado para ver os livros.":"Informe o país de origem do autor ao começar uma leitura para pintar o mapa.";
+    var tip=el("div","tip"); tip.style.display="none"; wrap.appendChild(tip);
+    function esconder(){tip.style.display="none"}
+    function mostrar(id,ev){
+      var arr=porPais[id]; if(!arr){esconder();return}
+      tip.innerHTML=""; tip.appendChild(el("strong",null,PAIS[id]+" – "+arr.length+(arr.length===1?" livro":" livros")));
+      arr.forEach(function(b){tip.appendChild(el("div",null,b.titulo+(b.autor?" – "+b.autor:"")))});
+      tip.style.display="block";
+      var r=wrap.getBoundingClientRect(), x=ev.clientX-r.left+12, y=ev.clientY-r.top+12;
+      if(x+tip.offsetWidth>r.width)x=Math.max(0,r.width-tip.offsetWidth);
+      if(y+tip.offsetHeight>r.height)y=Math.max(0,ev.clientY-r.top-tip.offsetHeight-12);
+      tip.style.left=x+"px";tip.style.top=y+"px";
+    }
+    try{
+      var base=hex(css("--terra")), forte=hex(css("--star")), data={};
+      ids.forEach(function(k){var n=Math.min(porPais[k].length,6);data[k]={fillColor:mix(base,forte,0.45+0.55*(n-1)/5)}});
+      new Datamap({element:cont,setProjection:equalEarth,fills:{defaultFill:"rgb("+base.join(",")+")"},data:data,
+        geographyConfig:{borderColor:css("--bg"),borderWidth:.5,popupOnHover:false,highlightOnHover:false},
+        done:function(m){
+          m.svg.selectAll(".datamaps-subunit.ATA").style("display","none");
+          m.svg.selectAll(".datamaps-subunit")
+            .on("mouseover",function(d){mostrar(d.id,d3.event)})
+            .on("mousemove",function(d){if(porPais[d.id])mostrar(d.id,d3.event)})
+            .on("mouseout",esconder)
+            .on("click",function(d){mostrar(d.id,d3.event)});
+        }});
+      cont.addEventListener("click",function(e){if(!(e.target.classList&&e.target.classList.contains("datamaps-subunit")))esconder()});
+    }catch(e){
+      cont.innerHTML=""; cont.style.aspectRatio="auto"; cont.style.padding="12px";
+      $("mapa-nota").textContent="Não foi possível carregar o mapa. Livros por país:";
+      ids.forEach(function(k){cont.appendChild(el("div",null,PAIS[k]+": "+porPais[k].map(function(b){return b.titulo}).join(", ")))});
+    }
+  }
+
+  /* aba 1 */
+  function atualizar(b,v){
+    if(isNaN(v))return; v=Math.max(0,Math.min(v,b.paginas)); b.lidas=v;
+    if(v>=b.paginas){var l=b.leituras[b.leituras.length-1];l.fim=hojeStr;b.status="final";ano1=anoAtual;mes1=mesAtual}
+    persistir();render();
+  }
+  function cancelar(b){
+    if(feitas(b).length){b.leituras.pop();b.status="final";b.lidas=b.paginas}
+    else livros=livros.filter(function(x){return x!==b});
+    persistir();render();
+  }
+  function removerLeitura(b,l){
+    b.leituras=b.leituras.filter(function(x){return x!==l});
+    if(!b.leituras.length)livros=livros.filter(function(x){return x!==b});
+    persistir();render();
+  }
+  function renderAba1(){
+    selAnos("fano",ano1);
+    var fm=$("fmes"); fm.innerHTML="";
+    var t=el("option",null,"Todos os meses");t.value="";fm.appendChild(t);
+    MES.forEach(function(n,i){var o=el("option",null,n.charAt(0).toUpperCase()+n.slice(1));o.value=pad(i+1);if(pad(i+1)===mes1)o.selected=true;fm.appendChild(o)});
+    if(!mes1)t.selected=true;
+
+    var rl=$("reler"); rl.innerHTML=""; var o0=el("option",null,"Nenhum (livro novo)");o0.value="";rl.appendChild(o0);
+    livros.filter(function(b){return b.status==="final"}).forEach(function(b){var o=el("option",null,b.titulo+(b.autor?" – "+b.autor:""));o.value=String(b.id);rl.appendChild(o)});
+
+    var box=$("lendo"); box.innerHTML="";
+    var arr=livros.filter(function(b){return b.status==="lendo"});
+    if(!arr.length)box.appendChild(el("p","vazio","Nenhum livro em andamento. Comece uma leitura no formulário acima."));
+    arr.forEach(function(b){
+      var c=el("div","lendo"), mini=el("div","mini"); mini.appendChild(capa(b)); c.appendChild(mini);
+      var info=el("div","info"); info.appendChild(el("div","t",b.titulo)); if(b.autor)info.appendChild(el("div","meta",b.autor));
+      var pc=b.paginas?Math.round(b.lidas/b.paginas*100):0;
+      info.appendChild(el("div","meta","Página "+b.lidas+" de "+b.paginas+" ("+pc+"%)"));
+      var bar=el("div","barra"),i=el("i");i.style.width=pc+"%";bar.appendChild(i);info.appendChild(bar);
+      var pg=el("div","pg"), inp=el("input");inp.type="number";inp.min="0";inp.max=b.paginas;inp.value=b.lidas;inp.setAttribute("aria-label","Página atual de "+b.titulo);
+      var bt=el("button","btn peq","Atualizar página");bt.type="button";bt.addEventListener("click",function(){atualizar(b,parseInt(inp.value,10))});
+      var rm=el("button","link","Cancelar leitura");rm.type="button";rm.addEventListener("click",function(){cancelar(b)});
+      pg.appendChild(inp);pg.appendChild(bt);pg.appendChild(rm);info.appendChild(pg);
+      c.appendChild(info);box.appendChild(c);
+    });
+
+    var evs=eventos().filter(function(e){var f=e.l.fim;return f.slice(0,4)===ano1&&(!mes1||f.slice(5,7)===mes1)})
+      .sort(function(a,b){return a.l.fim<b.l.fim?1:(a.l.fim>b.l.fim?-1:0)});
+    $("mes-t").textContent=mes1?nomeMes(mes1)+" de "+ano1:ano1;
+    $("s-livros").textContent=evs.length;
+    var fechado=mes1&&fechadoMes(ano1+"-"+mes1);
+    $("fechar").style.display=mes1?"":"none";
+    $("fechar").textContent=fechado?"Reabrir mês":"Fechar mês";
+    $("fechar").className=fechado?"btn alt":"btn";
+    $("status").textContent=mes1?(fechado?"Mês fechado":"Mês aberto"):"";
+    var ul=$("lista"); ul.innerHTML="";
+    evs.forEach(function(e){
+      var li=el("li"), info=el("div","info");
+      info.appendChild(el("div","t",e.b.titulo));
+      var m=[]; if(e.b.autor)m.push(e.b.autor); m.push("finalizado em "+fmt(e.l)); if(PAIS[e.b.pais])m.push(PAIS[e.b.pais]);
+      info.appendChild(el("div","meta",m.join(", ")));
+      li.appendChild(info);
+      if(!fechadoMes(e.l.fim.slice(0,7))){var b=el("button","link","Remover");b.type="button";b.addEventListener("click",function(){removerLeitura(e.b,e.l)});li.appendChild(b)}
+      ul.appendChild(li);
+    });
+    if(!evs.length)ul.appendChild(el("li","vazio","Nenhum livro finalizado neste período."));
+  }
+
+  /* aba 2 */
+  function renderAba2(){
+    selAnos("fano2",ano2);
+    var itens=[];
+    livros.forEach(function(b){
+      var fs=feitas(b).filter(function(l){return l.fim.slice(0,4)===ano2&&fechadoMes(l.fim.slice(0,7))}).map(function(l){return l.fim}).sort();
+      if(fs.length)itens.push({b:b,k:fs[0]});
+    });
+    itens.sort(function(a,b){return a.k<b.k?-1:(a.k>b.k?1:0)});
+    var ex=$("expo"); ex.innerHTML="";
+    if(!itens.length)ex.appendChild(el("p","vazio","Nenhum livro finalizado em "+ano2+". Os livros aparecem aqui depois que o mês é fechado."));
+    var g=el("div","expo"); ex.appendChild(g);
+    itens.forEach(function(it){
+      var b=it.b, n=feitas(b).length, f=el("figure","livro");
+      f.title="Finalizado em:\n"+feitas(b).slice().sort(function(x,y){return x.fim<y.fim?-1:1}).map(fmt).join("\n");
+      if(b.capa){
+        var cw=el("div","capa-wrap");cw.appendChild(capa(b));
+        var x=el("button","capa-x","\u00d7");x.type="button";x.title="Remover capa";x.setAttribute("aria-label","Remover capa");
+        x.addEventListener("click",function(){b.capa="";persistir();render()});cw.appendChild(x);
+        if(n>=2)cw.appendChild(el("span","badge-x",n+"x"));
+        f.appendChild(cw);
+      }
+      var t=el("div","t",b.titulo); if(!b.capa&&n>=2)t.appendChild(el("span","x2",n+"x")); f.appendChild(t);
+      if(b.autor)f.appendChild(el("div","meta",b.autor));
+      var inp=el("input");inp.type="file";inp.accept="image/*";inp.style.display="none";
+      function anexar(a){if(!a||a.type.indexOf("image/")!==0)return;lerCapa(a,function(img){if(!img)return;var antiga=b.capa;b.capa=img;if(!persistir())b.capa=antiga;render()})}
+      inp.addEventListener("change",function(){anexar(inp.files[0])});
+      f.addEventListener("dragover",function(e){e.preventDefault();f.classList.add("solta")});
+      f.addEventListener("dragleave",function(){f.classList.remove("solta")});
+      f.addEventListener("drop",function(e){e.preventDefault();f.classList.remove("solta");anexar(e.dataTransfer.files[0])});
+      f.appendChild(inp);
+      if(!b.capa){var bt=el("button","link","Anexar capa (ou arraste a imagem)");bt.type="button";bt.addEventListener("click",function(){inp.click()});f.appendChild(bt)}
+      g.appendChild(f);
+    });
+    if(aba===2)desenharMapa();
+  }
+
+  /* aba 3 */
+  function dd(a,b){var x=a.split("-"),y=b.split("-");return Math.max(1,Math.round((Date.UTC(y[0],y[1]-1,y[2])-Date.UTC(x[0],x[1]-1,x[2]))/864e5))}
+  function contar(arr){var m={};arr.forEach(function(k){m[k]=(m[k]||0)+1});return Object.keys(m).map(function(k){return [k,m[k]]}).sort(function(a,b){return b[1]-a[1]})}
+  function animar(e2,alvo){var t0=null;function p(ts){if(t0===null)t0=ts;var k=Math.min(1,(ts-t0)/700);e2.textContent=Math.round(alvo*k);if(k<1)requestAnimationFrame(p)}requestAnimationFrame(p)}
+  function renderAba3(){
+    selAnos("fano3",ano3);
+    var todos=eventos(), ev=todos.filter(function(e){return e.l.fim.slice(0,4)===ano3});
+    var ant=todos.filter(function(e){return e.l.fim.slice(0,4)===String(parseInt(ano3,10)-1)}).length;
+    var pm=[0,0,0,0,0,0,0,0,0,0,0,0]; ev.forEach(function(e){pm[parseInt(e.l.fim.slice(5,7),10)-1]++});
+    var max=Math.max.apply(null,pm), best=0, cur=0;
+    pm.forEach(function(n){cur=n>0?cur+1:0;if(cur>best)best=cur});
+    var comPag=ev.filter(function(e){return e.b.paginas>0}), totPag=comPag.reduce(function(a,e){return a+e.b.paginas},0);
+    var comTempo=ev.filter(function(e){return e.l.inicio&&!e.l.aprox});
+    var dias=comTempo.map(function(e){return dd(e.l.inicio,e.l.fim)}), somaDias=dias.reduce(function(a,d){return a+d},0);
+    var pagTempo=comTempo.filter(function(e){return e.b.paginas>0}).reduce(function(a,e){return a+e.b.paginas},0);
+    var paises=contar(ev.filter(function(e){return PAIS[e.b.pais]}).map(function(e){return e.b.pais}));
+    var autores=contar(ev.filter(function(e){return e.b.autor}).map(function(e){return e.b.autor.trim()})).filter(function(a){return a[1]>1});
+    var rel=ev.filter(function(e){var f=feitas(e.b).map(function(l){return l.fim}).sort();return f[0]!==e.l.fim}).length;
+    var longo=comPag.slice().sort(function(a,b){return b.b.paginas-a.b.paginas})[0], curto=comPag.slice().sort(function(a,b){return a.b.paginas-b.b.paginas})[0];
+    var n=function(v){return String(v).replace(".",",")};
+    var cards=[
+      [ev.length,"livros finalizados em "+ano3+(ant?" (em "+(parseInt(ano3,10)-1)+": "+ant+")":"")],
+      [max>0?nomeMes(pm.indexOf(max)+1)+" ("+max+")":"–","mês com mais livros"],
+      [totPag?totPag.toLocaleString("pt-BR"):"–","páginas lidas no ano"],
+      [longo?longo.b.paginas+" págs":"–","livro mais longo"+(longo?": "+longo.b.titulo:"")],
+      [curto?curto.b.paginas+" págs":"–","livro mais curto"+(curto?": "+curto.b.titulo:"")],
+      [dias.length?n(Math.round(somaDias/dias.length*10)/10)+" dias":"–","média de dias para terminar um livro"],
+      [somaDias&&pagTempo?n(Math.round(pagTempo/somaDias*10)/10)+" págs/dia":"–","ritmo médio de leitura"],
+      [paises.length||"–","países de origem dos autores"],
+      [paises.length?PAIS[paises[0][0]]+" ("+paises[0][1]+")":"–","país mais lido"],
+      [autores.length?autores.map(function(a){return a[0]+" ("+a[1]+")"}).join(", "):"–","autores lidos mais de uma vez"],
+      [rel,"releituras no ano"]
+    ];
+    var box=$("ind"); box.innerHTML="";
+    var gm=el("div","meses");
+    var tm=[[],[],[],[],[],[],[],[],[],[],[],[]]; ev.forEach(function(e){tm[parseInt(e.l.fim.slice(5,7),10)-1].push(e.b.titulo)});
+    var alvos=[];
+    pm.forEach(function(v,i){var c=el("div");c.title=nomeMes(i+1)+": "+v+(v===1?" livro":" livros")+(tm[i].length?"\n- "+tm[i].join("\n- "):"");c.appendChild(el("span",null,v));var b=el("i");b.style.height="0%";c.appendChild(b);c.appendChild(el("span",null,MESC[i]));gm.appendChild(c);alvos.push([b,max?v/max*70:0])});
+    box.appendChild(gm);
+    var g=el("div","ind"); box.appendChild(g);
+    cards.forEach(function(c){var d=el("div"),b=el("b",null,typeof c[0]==="number"?"0":c[0]);d.appendChild(b);d.appendChild(el("small",null,c[1]));g.appendChild(d);if(typeof c[0]==="number")animar(b,c[0])});
+    requestAnimationFrame(function(){requestAnimationFrame(function(){alvos.forEach(function(a){a[0].style.height=a[1]+"%"})})});
+  }
+
+  function render(){
+    var as=anos();
+    if(as.indexOf(ano1)<0)ano1=as[0]; if(as.indexOf(ano2)<0)ano2=as[0]; if(as.indexOf(ano3)<0)ano3=as[0];
+    renderAba1();renderAba2();renderAba3();
+  }
+  function showAba(n){
+    aba=n;
+    for(var i=1;i<=3;i++){$("aba"+i).hidden=(i!==n)}
+    Array.prototype.forEach.call(document.querySelectorAll(".abas button"),function(b){b.setAttribute("aria-selected",String(parseInt(b.dataset.aba,10)===n))});
+    if(n===2)desenharMapa();if(n===3)renderAba3();
+  }
+
+  var sp=$("pais");
+  Object.keys(PAIS).sort(function(a,b){return PAIS[a].localeCompare(PAIS[b],"pt")}).forEach(function(k){var o=el("option",null,PAIS[k]);o.value=k;sp.appendChild(o)});
+
+  Array.prototype.forEach.call(document.querySelectorAll(".abas button"),function(b){b.addEventListener("click",function(){showAba(parseInt(b.dataset.aba,10))})});
+  $("fano").addEventListener("change",function(e){ano1=e.target.value;render()});
+  $("fmes").addEventListener("change",function(e){mes1=e.target.value;render()});
+  $("fano2").addEventListener("change",function(e){ano2=e.target.value;render()});
+  $("fano3").addEventListener("change",function(e){ano3=e.target.value;render()});
+  $("fechar").addEventListener("click",function(){
+    var k=ano1+"-"+mes1,i=fechados.indexOf(k);
+    if(i>=0)fechados.splice(i,1);else fechados.push(k);
+    save(FKEY,fechados);render();
+  });
+  $("reler").addEventListener("change",function(e){
+    var b=livros.filter(function(x){return String(x.id)===e.target.value})[0];
+    if(!b)return;
+    $("titulo").value=b.titulo;$("autor").value=b.autor||"";$("pais").value=b.pais||"";$("paginas").value=b.paginas||"";
+  });
+  var capaArq=null;
+  function escolher(a){if(!a||a.type.indexOf("image/")!==0)return;capaArq=a;$("capa-info").textContent="Capa selecionada: "+a.name}
+  $("capa").addEventListener("change",function(e){escolher(e.target.files[0])});
+  var z=$("zona");
+  z.addEventListener("dragover",function(e){e.preventDefault();z.classList.add("solta")});
+  z.addEventListener("dragleave",function(){z.classList.remove("solta")});
+  z.addEventListener("drop",function(e){e.preventDefault();z.classList.remove("solta");escolher(e.dataTransfer.files[0])});
+  $("form").addEventListener("submit",function(e){
+    e.preventDefault();
+    var t=$("titulo").value.trim(); if(!t)return;
+    var rel=$("reler").value, arq=capaArq;
+    function criar(img){
+      var pag=parseInt($("paginas").value,10)||1, b=livros.filter(function(x){return String(x.id)===rel})[0];
+      if(rel&&b){b.titulo=t;b.autor=$("autor").value.trim();b.pais=$("pais").value;b.paginas=pag;if(img)b.capa=img;b.status="lendo";b.lidas=0;b.leituras.push({inicio:hojeStr,fim:""})}
+      else livros.push({id:Date.now()+Math.random(),titulo:t,autor:$("autor").value.trim(),pais:$("pais").value,paginas:pag,lidas:0,capa:img||"",status:"lendo",leituras:[{inicio:hojeStr,fim:""}]});
+      if(!persistir())return;
+      ["titulo","autor","paginas","capa","pais","reler"].forEach(function(id){$(id).value=""});
+      capaArq=null;$("capa-info").textContent="Ou arraste a imagem para cá.";
+      render();
+    }
+    if(arq)lerCapa(arq,criar);else criar("");
+  });
+  var rt;
+  window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(aba===2)desenharMapa()},250)});
+
+  function entrar(nome){
+    $("tit-pag").textContent="Leituras de "+nome;
+    $("boas").hidden=true;$("app").hidden=false;
+    render();showAba(1);
+  }
+  var nome=null;try{nome=localStorage.getItem(NKEY)}catch(e){}
+  if(nome)entrar(nome);
+  else{
+    $("boas").hidden=false;
+    var ir=function(){var v=$("nome").value.trim();if(!v){$("nome").focus();return}try{localStorage.setItem(NKEY,v)}catch(e){}entrar(v)};
+    $("entrar").addEventListener("click",ir);
+    $("nome").addEventListener("keydown",function(e){if(e.key==="Enter")ir()});
+  }
+})();
+</script>
+</body>
+</html>
