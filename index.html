@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!--
+  MINHAS LEITURAS - index.html
+  Aqui fica só a ESTRUTURA da página (os "cômodos da casa").
+  - A aparência está em estilo.css
+  - Os dados dos países estão em paises.js
+  - O comportamento (o que acontece ao clicar) está em app.js
+  Os elementos com id="..." são encontrados pelo app.js pelo nome.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minhas leituras</title>
+
+<!-- Fontes do Google (letra cursiva dos títulos e letra dos textos) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italianno&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
+
+<!-- Nosso arquivo de aparência -->
+<link rel="stylesheet" href="estilo.css">
+
+<!-- Bibliotecas prontas usadas no mapa-múndi (precisam de internet) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.17/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/1.6.9/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.world.min.js"></script>
+</head>
+
+<body>
+<main>
+
+  <!-- TELA DE BOAS-VINDAS: aparece só na primeira vez (o app.js decide) -->
+  <div id="boas" hidden>
+    <h1>Olá!</h1>
+    <p>Como posso te chamar?</p>
+    <input id="nome" aria-label="Seu nome" autocomplete="given-name">
+    <button class="btn" id="entrar" type="button">Entrar</button>
+  </div>
+
+  <!-- APP PRINCIPAL: fica escondido até a pessoa informar o nome -->
+  <div id="app" hidden>
+    <h1 id="tit-pag">Minhas leituras</h1>
+
+    <!-- Botões das três abas -->
+    <nav class="abas" role="tablist">
+      <button role="tab" data-aba="1" aria-selected="true">Nova leitura</button>
+      <button role="tab" data-aba="2" aria-selected="false">Livros finalizados</button>
+      <button role="tab" data-aba="3" aria-selected="false">Indicadores</button>
+    </nav>
+
+    <!-- ===== ABA 1: começar e acompanhar leituras ===== -->
+    <div id="aba1">
+      <form id="form">
+        <h2>Nova leitura</h2>
+        <div class="grid">
+          <div class="full"><label for="reler">Reler um livro já registrado</label><select id="reler"></select></div>
+          <div class="full"><label for="titulo">Título</label><input id="titulo" required></div>
+          <div><label for="autor">Autor</label><input id="autor"></div>
+          <div><label for="pais">País de origem do autor</label><select id="pais"><option value="">Selecione</option></select></div>
+          <div><label for="paginas">Número de páginas</label><input id="paginas" type="number" min="1" inputmode="numeric" required></div>
+          <div id="zona">
+            <label for="capa">Capa (imagem)</label>
+            <input id="capa" type="file" accept="image/*">
+            <p class="meta" id="capa-info" style="margin:4px 0 0">Ou arraste a imagem para cá.</p>
+          </div>
+        </div>
+        <button class="btn" type="submit">Começar leitura</button>
+        <!-- Mensagens de erro aparecem aqui -->
+        <p id="aviso" role="alert"></p>
+      </form>
+
+      <!-- Livros em andamento (preenchido pelo app.js) -->
+      <section aria-label="Estou lendo agora">
+        <h2>Estou lendo agora</h2>
+        <div id="lendo"></div>
+      </section>
+
+      <!-- Filtro por mês/ano e lista de livros finalizados -->
+      <section aria-label="Filtros">
+        <h2>Filtrar</h2>
+        <div class="filtros">
+          <div><label for="fmes">Mês</label><select id="fmes"></select></div>
+          <div><label for="fano">Ano</label><select id="fano"></select></div>
+        </div>
+        <div class="resumo" style="margin-top:14px">
+          <span><b id="s-livros">0</b> livros em <span id="mes-t"></span></span>
+          <span id="status"></span>
+          <button class="btn" id="fechar" type="button">Fechar mês</button>
+        </div>
+        <ul id="lista"></ul>
+      </section>
+    </div>
+
+    <!-- ===== ABA 2: estante de capas e mapa ===== -->
+    <div id="aba2" hidden>
+      <h2>Livros finalizados</h2>
+      <div class="filtros"><div><label for="fano2">Ano</label><select id="fano2"></select></div></div>
+      <div id="expo" style="margin-top:16px"></div>
+      <h3>Onde nasceram os autores</h3>
+      <div id="mapa-wrap"><div id="mapa"></div></div>
+      <p class="meta" id="mapa-nota"></p>
+    </div>
+
+    <!-- ===== ABA 3: estatísticas do ano ===== -->
+    <div id="aba3" hidden>
+      <h2>Indicadores</h2>
+      <div class="filtros"><div><label for="fano3">Ano</label><select id="fano3"></select></div></div>
+      <div id="ind"></div>
+    </div>
+  </div>
+</main>
+
+<!-- A ORDEM IMPORTA: primeiro a lista de países, depois o app que a usa -->
+<script src="paises.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
